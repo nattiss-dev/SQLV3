@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL Interactivo — Nivel Medio a Avanzado</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/sql-wasm.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --purple:#3C3489;--purple-mid:#534AB7;--purple-light:#F4F3FD;
+  --teal:#085041;--teal-mid:#0F6E56;--teal-light:#F0FAF6;
+  --blue:#185FA5;--blue-light:#F0F6FD;
+  --amber:#8B5E0A;--amber-light:#FEF9F0;
+  --red:#A32D2D;--red-light:#FCEBEB;
+  --green:#1a5c1a;--green-light:#EAF3DE;
+  --border:#e4e4e0;--surface:#fff;--surface-1:#f8f8f6;--surface-0:#f1efe8;
+  --text:#1E1E1C;--text-sec:#5F5E5A;--text-muted:#888780;
+  --mono:'Courier New',monospace
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--surface-0);color:var(--text);min-height:100vh}
+.header{background:var(--purple);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.header h1{font-size:17px;font-weight:600;flex:1}
+.hbadge{background:rgba(255,255,255,.2);font-size:11px;padding:3px 9px;border-radius:4px;white-space:nowrap}
+.pbar-wrap{height:4px;background:rgba(255,255,255,.15)}
+.pfill{height:100%;background:#9FE1CB;transition:width .4s}
+.layout{display:flex;min-height:calc(100vh - 62px)}
+.sidebar{width:230px;min-width:230px;background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;position:sticky;top:62px;height:calc(100vh - 62px)}
+.mod-title{font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--text-muted);text-transform:uppercase;padding:16px 14px 6px}
+.les-btn{width:100%;text-align:left;padding:8px 14px;background:none;border:none;cursor:pointer;font-size:13px;color:var(--text-sec);display:flex;align-items:center;gap:8px;transition:background .15s}
+.les-btn:hover{background:var(--surface-0)}
+.les-btn.active{background:var(--purple-light);color:var(--purple);font-weight:600}
+.les-btn .num{width:22px;height:22px;border-radius:50%;background:var(--surface-0);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0}
+.les-btn.active .num{background:var(--purple);color:#fff}
+.les-btn .chk{margin-left:auto;color:var(--teal-mid);font-size:13px}
+.main{flex:1;padding:24px;max-width:900px}
+.lesson-header{margin-bottom:20px}
+.lesson-header h2{font-size:22px;font-weight:700;color:var(--purple);margin-bottom:6px}
+.lesson-header .subtitle{font-size:14px;color:var(--text-sec)}
+.tabs{display:flex;gap:2px;margin-bottom:20px;border-bottom:2px solid var(--border)}
+.tab-btn{padding:8px 18px;background:none;border:none;cursor:pointer;font-size:14px;color:var(--text-sec);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s}
+.tab-btn.active{color:var(--purple);border-bottom-color:var(--purple);font-weight:600}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:16px}
+.card h3{font-size:14px;font-weight:700;color:var(--purple);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.card p,.card li{font-size:14px;color:var(--text-sec);line-height:1.7}
+.card ul{padding-left:18px}
+pre{background:var(--surface-0);border:1px solid var(--border);border-radius:8px;padding:14px;font-family:var(--mono);font-size:13px;overflow-x:auto;margin:10px 0;line-height:1.6}
+code{font-family:var(--mono);font-size:13px;background:var(--surface-0);padding:1px 5px;border-radius:3px}
+.schema-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:10px}
+.table-box{background:var(--blue-light);border:1px solid #c3d9f0;border-radius:8px;padding:12px}
+.table-box .tname{font-weight:700;color:var(--blue);font-size:13px;margin-bottom:6px}
+.table-box .tcol{font-size:12px;color:var(--text-sec);font-family:var(--mono);line-height:1.8}
+.table-box .pk{color:var(--amber);font-weight:600}
+.ex-nav{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.ex-nav span{font-size:13px;font-weight:600;color:var(--text-sec)}
+.dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--border);background:var(--surface);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--text-muted);transition:all .15s}
+.dot:hover{border-color:var(--purple-mid)}
+.dot.active{background:var(--purple);border-color:var(--purple);color:#fff}
+.dot.done{background:var(--teal-light);border-color:var(--teal-mid);color:var(--teal)}
+.ex-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px}
+.ex-card .ex-title{font-size:15px;font-weight:700;color:var(--text);margin-bottom:8px}
+.ex-card .ex-desc{font-size:14px;color:var(--text-sec);line-height:1.6;margin-bottom:14px}
+.ex-card .ex-expected{background:var(--amber-light);border:1px solid #e8c87a;border-radius:8px;padding:10px 14px;font-size:13px;color:var(--amber);margin-bottom:14px}
+.editor-wrap{position:relative}
+textarea{width:100%;min-height:130px;padding:12px;font-family:var(--mono);font-size:13px;border:1px solid var(--border);border-radius:8px;background:var(--surface-0);color:var(--text);resize:vertical;line-height:1.6}
+textarea:focus{outline:none;border-color:var(--purple-mid)}
+.btn-row{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.btn{padding:9px 18px;border-radius:6px;border:none;cursor:pointer;font-size:13px;font-weight:600;transition:all .15s}
+.btn-primary{background:var(--purple);color:#fff}
+.btn-primary:hover{background:var(--purple-mid)}
+.btn-secondary{background:var(--surface);border:1px solid var(--border);color:var(--text-sec)}
+.btn-secondary:hover{background:var(--surface-0)}
+.btn-hint{background:var(--amber-light);color:var(--amber);border:1px solid #e8c87a}
+.btn-hint:hover{background:#fef3d5}
+.result-area{margin-top:14px}
+.result-ok{background:var(--green-light);border:1px solid #8dc88d;border-radius:8px;padding:12px 16px;font-size:14px;color:var(--green);margin-bottom:10px}
+.result-err{background:var(--red-light);border:1px solid #e8a0a0;border-radius:8px;padding:12px 16px;font-size:14px;color:var(--red);margin-bottom:10px}
+.result-hint{background:var(--amber-light);border:1px solid #e8c87a;border-radius:8px;padding:12px 16px;font-size:14px;color:var(--amber);margin-bottom:10px}
+.result-info{background:var(--blue-light);border:1px solid #c3d9f0;border-radius:8px;padding:12px 16px;font-size:14px;color:var(--blue);margin-bottom:10px}
+.result-table-wrap{overflow-x:auto;margin-top:8px}
+.result-table{border-collapse:collapse;font-size:13px;font-family:var(--mono);width:100%}
+.result-table th{background:var(--purple);color:#fff;padding:7px 12px;text-align:left;font-weight:600}
+.result-table td{padding:6px 12px;border-bottom:1px solid var(--border)}
+.result-table tr:nth-child(even) td{background:var(--surface-0)}
+.result-table tr:hover td{background:var(--purple-light)}
+.row-count{font-size:12px;color:var(--text-muted);margin-top:6px}
+.nav-btns{display:flex;gap:10px;margin-top:20px}
+.loading{text-align:center;padding:40px;color:var(--text-muted);font-size:14px}
+@media(max-width:640px){.layout{flex-direction:column}.sidebar{width:100%;height:auto;position:static;display:flex;flex-wrap:wrap;gap:4px;padding:8px;border-right:none;border-bottom:1px solid var(--border)}.les-btn{width:auto;padding:5px 10px;font-size:12px}.mod-title{display:none}.main{padding:14px}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div style="flex:1">
+    <h1>🗄️ SQL Interactivo — Nivel Medio a Avanzado</h1>
+    <div class="pbar-wrap"><div class="pfill" id="pfill" style="width:0%"></div></div>
+  </div>
+  <div class="hbadge" id="prog-badge">0 / 0</div>
+</div>
+
+<div class="layout">
+  <div class="sidebar" id="sidebar"></div>
+  <div class="main" id="main"><div class="loading">⏳ Cargando motor SQL...</div></div>
+</div>
+
+<script>
+// ─── DATOS DE LA APP ──────────────────────────────────────────────────────────
+const MODULES = [
+  {
+    title:"Módulo 1 — Joins y Relaciones",
+    lessons:[
+      {
+        id:0, title:"INNER JOIN",
+        theory:`<h3>📖 INNER JOIN</h3>
+<p>El <code>INNER JOIN</code> devuelve sólo las filas que tienen coincidencia en <b>ambas</b> tablas. Es el tipo de join más común.</p>
+<pre>SELECT columnas
+FROM tabla_a
+INNER JOIN tabla_b ON tabla_a.id = tabla_b.fk_id;</pre>
+<p>Tip: <code>JOIN</code> sin especificar tipo equivale a <code>INNER JOIN</code>.</p>`,
+        exercises:[
+          {title:"Clientes con pedidos",desc:"Obtené el nombre del cliente y el id de pedido para todos los clientes que tienen al menos un pedido.",expected:"Columnas: customer_name, order_id",hint:"Unís customers con orders usando customer_id",sol:["customers","orders","inner join","customer_id"]},
+          {title:"Productos vendidos",desc:"Listá el nombre del producto y la cantidad vendida (quantity) en cada línea de pedido.",expected:"Columnas: product_name, quantity",hint:"Unís products con order_items por product_id",sol:["products","order_items","product_id"]},
+          {title:"Empleados con ventas",desc:"Mostrá el nombre del empleado y el monto total de sus pedidos (SUM de total_amount), agrupado por empleado.",expected:"Columnas: employee_name, total_ventas",hint:"Unís employees con orders por employee_id, luego GROUP BY",sol:["employees","orders","employee_id","sum","group by"]},
+          {title:"Pedidos con cliente y empleado",desc:"Traé el id del pedido, nombre del cliente y nombre del empleado que lo gestionó.",expected:"Columnas: order_id, customer_name, employee_name",hint:"Necesitás dos JOINs: orders → customers y orders → employees",sol:["orders","customers","employees","join"]},
+          {title:"Productos de una categoría",desc:"Listá los productos (product_name) que pertenecen a la categoría 'Electronics'.",expected:"Columnas: product_name",hint:"Unís products con categories, filtrá por category_name = 'Electronics'",sol:["products","categories","electronics","where"]}
+        ]
+      },
+      {
+        id:1, title:"LEFT JOIN",
+        theory:`<h3>📖 LEFT JOIN</h3>
+<p>El <code>LEFT JOIN</code> devuelve <b>todas</b> las filas de la tabla izquierda, y donde no hay match en la derecha, pone <code>NULL</code>.</p>
+<pre>SELECT a.col, b.col
+FROM tabla_a a
+LEFT JOIN tabla_b b ON a.id = b.fk_id;</pre>
+<p>Muy útil para encontrar registros <b>sin correspondencia</b>: filtrá <code>WHERE b.id IS NULL</code>.</p>`,
+        exercises:[
+          {title:"Clientes sin pedidos",desc:"Encontrá los clientes que nunca hicieron un pedido (su order_id es NULL luego del LEFT JOIN).",expected:"Columnas: customer_name",hint:"LEFT JOIN orders, luego WHERE order_id IS NULL",sol:["customers","orders","left join","is null"]},
+          {title:"Todos los productos",desc:"Mostrá todos los productos y, si tienen pedidos, la suma de quantities vendidas. Los que no tienen ventas deben aparecer con NULL o 0.",expected:"Columnas: product_name, total_vendido",hint:"LEFT JOIN order_items desde products",sol:["products","order_items","left join"]},
+          {title:"Empleados sin ventas",desc:"Listá empleados que no gestionaron ningún pedido.",expected:"Columnas: employee_name",hint:"LEFT JOIN orders desde employees, filtrá IS NULL",sol:["employees","orders","left join","is null"]},
+          {title:"Categorías vacías",desc:"Mostrá categorías que no tienen ningún producto asociado.",expected:"Columnas: category_name",hint:"LEFT JOIN products desde categories, filtrá IS NULL",sol:["categories","products","left join","is null"]},
+          {title:"Pedidos sin líneas",desc:"Encontrá pedidos que no tienen ningún ítem en order_items.",expected:"Columnas: order_id",hint:"LEFT JOIN order_items desde orders, IS NULL",sol:["orders","order_items","left join","is null"]}
+        ]
+      },
+      {
+        id:2, title:"SELF JOIN",
+        theory:`<h3>📖 SELF JOIN</h3>
+<p>Un <b>SELF JOIN</b> une una tabla consigo misma usando alias. Útil para relaciones jerárquicas (empleado ↔ jefe) o comparaciones dentro de la misma tabla.</p>
+<pre>SELECT e.employee_name, m.employee_name AS manager
+FROM employees e
+LEFT JOIN employees m ON e.manager_id = m.employee_id;</pre>`,
+        exercises:[
+          {title:"Empleado y su jefe",desc:"Listá cada empleado junto con el nombre de su manager (columna manager_id apunta al employee_id del jefe).",expected:"Columnas: empleado, manager",hint:"JOIN employees consigo misma con alias e y m",sol:["employees","manager_id","employee_id"]},
+          {title:"Empleados sin jefe",desc:"Encontrá empleados cuyo manager_id es NULL (son los directivos de más alto rango).",expected:"Columnas: employee_name",hint:"LEFT JOIN employees donde m.employee_id IS NULL",sol:["employees","manager_id","is null"]},
+          {title:"Pares de productos misma categoría",desc:"Encontrá pares de productos distintos que pertenezcan a la misma categoría.",expected:"Columnas: product_a, product_b, category_id",hint:"JOIN products consigo misma donde a.category_id = b.category_id AND a.product_id < b.product_id",sol:["products","category_id","product_id"]},
+          {title:"Subordinados directos",desc:"Para cada manager, contá cuántos empleados directos tiene.",expected:"Columnas: manager_name, subordinados",hint:"Usá el self join y COUNT + GROUP BY",sol:["employees","manager_id","count","group by"]},
+          {title:"Empleados al mismo nivel",desc:"Listá pares de empleados que comparten el mismo manager.",expected:"Columnas: empleado_1, empleado_2, manager_name",hint:"Self join con a.manager_id = b.manager_id AND a.employee_id < b.employee_id",sol:["employees","manager_id"]}
+        ]
+      }
+    ]
+  },
+  {
+    title:"Módulo 2 — Subqueries y CTEs",
+    lessons:[
+      {
+        id:3, title:"Subqueries",
+        theory:`<h3>📖 Subqueries</h3>
+<p>Una <b>subquery</b> es una consulta anidada dentro de otra. Puede ir en el <code>WHERE</code>, <code>FROM</code> o <code>SELECT</code>.</p>
+<pre>-- En WHERE
+SELECT * FROM products
+WHERE price > (SELECT AVG(price) FROM products);
+
+-- En FROM (tabla derivada)
+SELECT dept, avg_sal FROM
+  (SELECT department, AVG(salary) avg_sal FROM employees GROUP BY department) t;</pre>`,
+        exercises:[
+          {title:"Productos sobre el precio promedio",desc:"Listá productos cuyo precio es mayor al precio promedio de todos los productos.",expected:"Columnas: product_name, price",hint:"WHERE price > (SELECT AVG(price) FROM products)",sol:["products","avg","price","select"]},
+          {title:"Cliente con mayor gasto",desc:"Encontrá el nombre del cliente que tiene el mayor total_amount acumulado en pedidos.",expected:"Columnas: customer_name",hint:"Subquery con MAX(SUM(...)) o usa IN con la suma máxima",sol:["customers","orders","max","sum"]},
+          {title:"Pedidos del mes más activo",desc:"Listá los pedidos del mes que tuvo más pedidos (mayor cantidad de órdenes).",expected:"Columnas: order_id, order_date",hint:"Subquery para encontrar el mes con MAX(COUNT(*))",sol:["orders","count","max"]},
+          {title:"Productos nunca pedidos",desc:"Encontrá productos que nunca aparecen en order_items usando NOT IN.",expected:"Columnas: product_name",hint:"WHERE product_id NOT IN (SELECT product_id FROM order_items)",sol:["products","order_items","not in"]},
+          {title:"Empleados con ventas sobre la media",desc:"Listá empleados cuyo total de ventas (SUM de total_amount) supera la media de todos los empleados.",expected:"Columnas: employee_name, total_ventas",hint:"Subquery para calcular la media de totales por empleado",sol:["employees","orders","avg","sum"]}
+        ]
+      },
+      {
+        id:4, title:"CTEs (WITH)",
+        theory:`<h3>📖 CTEs — Common Table Expressions</h3>
+<p>Las CTEs hacen el código más legible al nombrar subqueries intermedias con <code>WITH</code>.</p>
+<pre>WITH ventas_por_cliente AS (
+  SELECT customer_id, SUM(total_amount) AS total
+  FROM orders
+  GROUP BY customer_id
+)
+SELECT c.customer_name, v.total
+FROM customers c
+JOIN ventas_por_cliente v ON c.customer_id = v.customer_id
+ORDER BY v.total DESC;</pre>`,
+        exercises:[
+          {title:"Top 3 clientes",desc:"Usando una CTE, calculá el total gastado por cliente y mostrá los 3 con mayor gasto.",expected:"Columnas: customer_name, total_gastado",hint:"CTE con SUM(total_amount) GROUP BY customer_id, luego ORDER BY LIMIT 3",sol:["with","sum","customer_id","limit","order by"]},
+          {title:"Productos sobre la media de su categoría",desc:"Usando CTEs, encontrá productos cuyo precio supera el precio promedio de su propia categoría.",expected:"Columnas: product_name, price, avg_categoria",hint:"CTE para el AVG por categoría, luego JOIN con products",sol:["with","avg","category_id","price"]},
+          {title:"Mes con más ingresos",desc:"Con una CTE que calcule ingresos por mes, mostrá el mes con mayor ingreso total.",expected:"Columnas: mes, total_ingresos",hint:"CTE con SUM(total_amount) agrupado por mes, luego filtrá el máximo",sol:["with","sum","strftime","max"]},
+          {title:"Clientes VIP",desc:"Definí como VIP a los clientes con más de 2 pedidos. Usando una CTE, listá estos clientes VIP.",expected:"Columnas: customer_name, cantidad_pedidos",hint:"CTE con COUNT(order_id) GROUP BY customer_id, HAVING > 2",sol:["with","count","having","customer_id"]},
+          {title:"CTE encadenadas",desc:"Usá dos CTEs encadenadas: primero calculá ventas por empleado, luego filtrá solo los que superan el promedio de ventas.",expected:"Columnas: employee_name, total_ventas",hint:"WITH cte1 AS (...), cte2 AS (...) SELECT FROM cte2",sol:["with","avg","employee_id","sum"]}
+        ]
+      }
+    ]
+  },
+  {
+    title:"Módulo 3 — Window Functions",
+    lessons:[
+      {
+        id:5, title:"ROW_NUMBER / RANK",
+        theory:`<h3>📖 ROW_NUMBER y RANK</h3>
+<p>Las window functions calculan sobre un conjunto de filas sin colapsar el resultado.</p>
+<pre>SELECT *, 
+  ROW_NUMBER() OVER (PARTITION BY category_id ORDER BY price DESC) AS rn,
+  RANK()       OVER (PARTITION BY category_id ORDER BY price DESC) AS rnk
+FROM products;</pre>
+<p><b>ROW_NUMBER</b>: numeración única. <b>RANK</b>: mismo rango si hay empate, deja huecos. <b>DENSE_RANK</b>: sin huecos.</p>`,
+        exercises:[
+          {title:"Top producto por categoría",desc:"Para cada categoría, encontrá el producto más caro (ROW_NUMBER = 1 por categoría).",expected:"Columnas: category_id, product_name, price",hint:"ROW_NUMBER() OVER (PARTITION BY category_id ORDER BY price DESC), filtrá rn=1",sol:["row_number","partition by","category_id","price"]},
+          {title:"Ranking de empleados por ventas",desc:"Rankeá empleados por su total de ventas. Usá RANK() para manejar empates.",expected:"Columnas: employee_name, total_ventas, ranking",hint:"CTE con SUM ventas, luego RANK() OVER (ORDER BY total DESC)",sol:["rank","order by","sum"]},
+          {title:"Número de pedido por cliente",desc:"Asigná un número secuencial a cada pedido de cada cliente, ordenado por fecha.",expected:"Columnas: customer_id, order_id, order_date, nro_pedido",hint:"ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date)",sol:["row_number","partition by","customer_id","order_date"]},
+          {title:"DENSE_RANK de precios",desc:"Mostrá todos los productos con su DENSE_RANK por precio descendente (sin huecos en el ranking).",expected:"Columnas: product_name, price, dense_rank",hint:"DENSE_RANK() OVER (ORDER BY price DESC)",sol:["dense_rank","price"]},
+          {title:"Primer pedido por cliente",desc:"Encontrá el primer pedido (por fecha) de cada cliente.",expected:"Columnas: customer_id, order_id, order_date",hint:"ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date ASC), filtrá nro=1",sol:["row_number","partition by","order_date","customer_id"]}
+        ]
+      },
+      {
+        id:6, title:"LAG / LEAD y Running Totals",
+        theory:`<h3>📖 LAG, LEAD y Totales Acumulados</h3>
+<pre>-- LAG: valor de la fila anterior
+LAG(price, 1) OVER (PARTITION BY category_id ORDER BY price)
+
+-- LEAD: valor de la siguiente fila
+LEAD(price, 1) OVER (ORDER BY price)
+
+-- Running total (suma acumulada)
+SUM(total_amount) OVER (ORDER BY order_date 
+  ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)</pre>`,
+        exercises:[
+          {title:"Diferencia de precio con anterior",desc:"Para cada producto ordenado por precio, mostrá la diferencia con el producto anterior (LAG).",expected:"Columnas: product_name, price, diferencia",hint:"LAG(price,1) OVER (ORDER BY price), luego resta price - lag_price",sol:["lag","price","order by"]},
+          {title:"Total acumulado de ventas",desc:"Calculá el total acumulado (running sum) de total_amount por fecha de pedido.",expected:"Columnas: order_date, total_amount, acumulado",hint:"SUM(total_amount) OVER (ORDER BY order_date ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)",sol:["sum","order by","unbounded","current row"]},
+          {title:"Siguiente precio en categoría",desc:"Para cada producto, mostrá el precio del siguiente producto más caro en su categoría (LEAD).",expected:"Columnas: product_name, price, siguiente_precio",hint:"LEAD(price,1) OVER (PARTITION BY category_id ORDER BY price)",sol:["lead","partition by","category_id","price"]},
+          {title:"Crecimiento mes a mes",desc:"Calculá el ingreso mensual y el porcentaje de crecimiento respecto al mes anterior.",expected:"Columnas: mes, ingresos, crecimiento_pct",hint:"CTE con ingresos por mes, luego LAG para obtener el mes anterior",sol:["lag","sum","strftime"]},
+          {title:"Diferencia de pedidos consecutivos",desc:"Para cada cliente, calculá la cantidad de días entre pedidos consecutivos.",expected:"Columnas: customer_id, order_date, dias_desde_anterior",hint:"LAG(order_date) OVER (PARTITION BY customer_id ORDER BY order_date), luego resta fechas",sol:["lag","partition by","customer_id","order_date"]}
+        ]
+      }
+    ]
+  },
+  {
+    title:"Módulo 4 — Agregaciones Avanzadas",
+    lessons:[
+      {
+        id:7, title:"HAVING y GROUP BY",
+        theory:`<h3>📖 GROUP BY y HAVING</h3>
+<p><code>GROUP BY</code> agrupa filas. <code>HAVING</code> filtra grupos (después de agrupar), a diferencia de <code>WHERE</code> que filtra filas antes.</p>
+<pre>SELECT department, COUNT(*) AS empleados, AVG(salary) AS salario_prom
+FROM employees
+GROUP BY department
+HAVING COUNT(*) > 3 AND AVG(salary) > 50000;</pre>`,
+        exercises:[
+          {title:"Categorías con más de 2 productos",desc:"Listá categorías que tienen más de 2 productos.",expected:"Columnas: category_name, cantidad_productos",hint:"GROUP BY category_id, HAVING COUNT(*) > 2",sol:["categories","products","count","having","group by"]},
+          {title:"Clientes con más de 1 pedido",desc:"Encontrá clientes que realizaron más de un pedido.",expected:"Columnas: customer_name, cantidad_pedidos",hint:"GROUP BY customer_id, HAVING COUNT(order_id) > 1",sol:["customers","orders","count","having"]},
+          {title:"Promedio de ventas por empleado > 500",desc:"Listá empleados donde el promedio de sus ventas (total_amount por pedido) supera 500.",expected:"Columnas: employee_name, promedio_ventas",hint:"JOIN orders, GROUP BY employee_id, HAVING AVG(total_amount) > 500",sol:["employees","orders","avg","having","group by"]},
+          {title:"Meses con más de 3 pedidos",desc:"Encontrá meses que tuvieron más de 3 pedidos en total.",expected:"Columnas: mes, cantidad_pedidos",hint:"GROUP BY mes (usando strftime), HAVING COUNT(*) > 3",sol:["strftime","count","having","group by"]},
+          {title:"Productos vendidos más de 5 veces",desc:"Listá productos que aparecen en más de 5 líneas de order_items.",expected:"Columnas: product_name, veces_vendido",hint:"JOIN products con order_items, GROUP BY product_id, HAVING COUNT(*) > 5",sol:["products","order_items","count","having"]}
+        ]
+      },
+      {
+        id:8, title:"CASE WHEN",
+        theory:`<h3>📖 CASE WHEN</h3>
+<p>Permite lógica condicional dentro de una query, similar a un if-else.</p>
+<pre>SELECT product_name, price,
+  CASE
+    WHEN price < 50   THEN 'Económico'
+    WHEN price < 200  THEN 'Medio'
+    ELSE 'Premium'
+  END AS segmento
+FROM products;</pre>`,
+        exercises:[
+          {title:"Segmento de precio",desc:"Clasificá cada producto como 'Económico' (price < 50), 'Medio' (< 200) o 'Premium' (>=200).",expected:"Columnas: product_name, price, segmento",hint:"CASE WHEN price < 50 THEN... WHEN price < 200 THEN... ELSE...",sol:["products","case","when","price"]},
+          {title:"Estado del pedido",desc:"Agrupá los pedidos por estado simulado: si total_amount > 1000 es 'Grande', entre 500-1000 'Medio', menos 'Pequeño'.",expected:"Columnas: order_id, total_amount, tamaño",hint:"CASE WHEN total_amount > 1000 THEN 'Grande'...",sol:["orders","case","when","total_amount"]},
+          {title:"Conteo condicional",desc:"Para cada categoría, contá cuántos productos son 'caros' (price > 100) y cuántos 'baratos'.",expected:"Columnas: category_id, caros, baratos",hint:"SUM(CASE WHEN price > 100 THEN 1 ELSE 0 END) AS caros",sol:["categories","products","case","when","sum","group by"]},
+          {title:"Etiqueta de cliente",desc:"Etiquetá clientes como 'VIP' si gastaron más de 1000, 'Regular' si más de 300, 'Nuevo' en caso contrario.",expected:"Columnas: customer_name, total_gastado, etiqueta",hint:"CTE con SUM(total_amount), luego CASE sobre ese total",sol:["customers","orders","case","sum","when"]},
+          {title:"Comparación de trimestres",desc:"Para cada mes, indicá si los ingresos son mayores, iguales o menores al mes anterior usando CASE + LAG.",expected:"Columnas: mes, ingresos, tendencia",hint:"CTE con ingresos mensuales, LAG, luego CASE WHEN ingresos > lag THEN 'Sube'...",sol:["case","lag","strftime","sum"]}
+        ]
+      }
+    ]
+  },
+  {
+    title:"Módulo 5 — Técnicas Avanzadas",
+    lessons:[
+      {
+        id:9, title:"CTEs Recursivas",
+        theory:`<h3>📖 CTEs Recursivas</h3>
+<p>Permiten recorrer estructuras jerárquicas (árboles, organogramas) de forma iterativa.</p>
+<pre>WITH RECURSIVE jerarquia AS (
+  -- Caso base: punto de partida
+  SELECT employee_id, employee_name, manager_id, 0 AS nivel
+  FROM employees WHERE manager_id IS NULL
+  
+  UNION ALL
+  
+  -- Caso recursivo: sigue la jerarquía
+  SELECT e.employee_id, e.employee_name, e.manager_id, j.nivel + 1
+  FROM employees e
+  JOIN jerarquia j ON e.manager_id = j.employee_id
+)
+SELECT * FROM jerarquia ORDER BY nivel;</pre>`,
+        exercises:[
+          {title:"Jerarquía de empleados",desc:"Con una CTE recursiva, mostrá todos los empleados con su nivel jerárquico (0 = director).",expected:"Columnas: employee_name, nivel",hint:"Caso base: WHERE manager_id IS NULL. Recursivo: JOIN por manager_id",sol:["with recursive","employees","manager_id","nivel"]},
+          {title:"Ruta completa del empleado",desc:"Para cada empleado, mostrá la ruta completa desde el director hasta él (ej: 'Director > Gerente > Empleado').",expected:"Columnas: employee_name, ruta",hint:"En la CTE acumulá la ruta como texto concatenado con ||",sol:["with recursive","||","manager_id"]},
+          {title:"Empleados a 2 niveles de un jefe",desc:"Encontrá todos los empleados que están a máximo 2 niveles bajo el empleado de id=1.",expected:"Columnas: employee_name, nivel",hint:"CTE recursiva con un WHERE nivel <= 2",sol:["with recursive","nivel","manager_id"]},
+          {title:"Conteo de subordinados",desc:"Para cada manager, contá el total de subordinados directos e indirectos usando la jerarquía recursiva.",expected:"Columnas: manager_name, total_subordinados",hint:"CTE recursiva que expande la jerarquía, luego COUNT GROUP BY",sol:["with recursive","count","manager_id"]},
+          {title:"Hoja del árbol",desc:"Encontrá empleados que no tienen subordinados (hojas del árbol organizacional).",expected:"Columnas: employee_name",hint:"Empleados cuyo employee_id no aparece en ningún manager_id",sol:["employees","manager_id","not in"]}
+        ]
+      },
+      {
+        id:10, title:"Optimización de Queries",
+        theory:`<h3>📖 Buenas Prácticas de Optimización</h3>
+<ul>
+<li>Filtrá temprano con <code>WHERE</code> antes de hacer JOINs costosos</li>
+<li>Usá <code>EXISTS</code> en vez de <code>IN</code> para subqueries correlacionadas</li>
+<li>Evitá <code>SELECT *</code>; pedí solo las columnas necesarias</li>
+<li>Usá <code>LIMIT</code> para explorar datos sin traer todo</li>
+<li>CTEs vs subqueries: las CTEs son más legibles, los índices aplican igual</li>
+</ul>
+<pre>-- Mejor con EXISTS que IN para subqueries grandes
+SELECT * FROM customers c
+WHERE EXISTS (
+  SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id
+);</pre>`,
+        exercises:[
+          {title:"EXISTS vs IN",desc:"Reescribí esta consulta usando EXISTS: SELECT * FROM customers WHERE customer_id IN (SELECT customer_id FROM orders)",expected:"Columnas: customer_id, customer_name (mismos resultados)",hint:"WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id)",sol:["exists","customers","orders","customer_id"]},
+          {title:"Columnas específicas",desc:"Consultá los pedidos pero sólo traé order_id, order_date y total_amount (sin SELECT *).",expected:"Columnas: order_id, order_date, total_amount",hint:"Especificá sólo esas tres columnas en el SELECT",sol:["order_id","order_date","total_amount"]},
+          {title:"Filtro temprano",desc:"Antes de unir, filtrá pedidos con total_amount > 500 y luego joins con customers.",expected:"Columnas: customer_name, order_id, total_amount",hint:"Usá una subquery o CTE que filtre orders primero, luego JOIN",sol:["total_amount","customers","where","join"]},
+          {title:"LIMIT para exploración",desc:"Mostrá solo los primeros 5 productos ordenados por precio descendente.",expected:"Columnas: product_name, price (5 filas)",hint:"ORDER BY price DESC LIMIT 5",sol:["products","order by","desc","limit"]},
+          {title:"Query optimizada completa",desc:"Encontrá los 3 empleados con más ventas en 2024, trayendo sólo employee_name y total. Usá CTE y evitá SELECT *.",expected:"Columnas: employee_name, total_ventas (3 filas)",hint:"CTE con SUM filtrado por año, luego ORDER BY LIMIT 3",sol:["with","sum","employee","order","limit","2024"]}
+        ]
+      }
+    ]
+  }
+];
+
+// Datos para la base de datos de prueba
+const SCHEMA_SQL = `
+CREATE TABLE categories (
+  category_id INTEGER PRIMARY KEY,
+  category_name TEXT NOT NULL
+);
+CREATE TABLE products (
+  product_id INTEGER PRIMARY KEY,
+  product_name TEXT NOT NULL,
+  price REAL NOT NULL,
+  category_id INTEGER REFERENCES categories(category_id)
+);
+CREATE TABLE customers (
+  customer_id INTEGER PRIMARY KEY,
+  customer_name TEXT NOT NULL,
+  email TEXT
+);
+CREATE TABLE employees (
+  employee_id INTEGER PRIMARY KEY,
+  employee_name TEXT NOT NULL,
+  manager_id INTEGER REFERENCES employees(employee_id)
+);
+CREATE TABLE orders (
+  order_id INTEGER PRIMARY KEY,
+  customer_id INTEGER REFERENCES customers(customer_id),
+  employee_id INTEGER REFERENCES employees(employee_id),
+  order_date TEXT NOT NULL,
+  total_amount REAL NOT NULL
+);
+CREATE TABLE order_items (
+  item_id INTEGER PRIMARY KEY,
+  order_id INTEGER REFERENCES orders(order_id),
+  product_id INTEGER REFERENCES products(product_id),
+  quantity INTEGER NOT NULL,
+  unit_price REAL NOT NULL
+);
+
+INSERT INTO categories VALUES (1,'Electronics'),(2,'Clothing'),(3,'Books'),(4,'Home'),(5,'Sports');
+
+INSERT INTO products VALUES
+(1,'Laptop',1200.00,1),(2,'Phone',800.00,1),(3,'Headphones',150.00,1),(4,'Tablet',350.00,1),(5,'Cable USB',15.00,1),
+(6,'T-Shirt',25.00,2),(7,'Jeans',60.00,2),(8,'Jacket',180.00,2),
+(9,'SQL Book',45.00,3),(10,'Python Book',55.00,3),(11,'Data Book',70.00,3),
+(12,'Lamp',80.00,4),(13,'Chair',220.00,4),
+(14,'Bike',600.00,5),(15,'Helmet',90.00,5);
+
+INSERT INTO customers VALUES
+(1,'Ana García','ana@mail.com'),(2,'Carlos López','carlos@mail.com'),
+(3,'María Fernández','maria@mail.com'),(4,'Juan Rodríguez','juan@mail.com'),
+(5,'Laura Martínez','laura@mail.com'),(6,'Pedro Sin Pedidos','pedro@mail.com');
+
+INSERT INTO employees VALUES
+(1,'Roberto Director',NULL),(2,'Sara Gerente',1),(3,'Luis Vendedor',2),
+(4,'Elena Vendedora',2),(5,'Marcos Vendedor',1),(6,'Silvia Sin Ventas',1);
+
+INSERT INTO orders VALUES
+(1,1,3,'2024-01-15',1200.00),(2,1,3,'2024-02-20',350.00),(3,2,4,'2024-01-25',800.00),
+(4,2,4,'2024-03-10',150.00),(5,3,3,'2024-02-14',600.00),(6,4,5,'2024-01-30',45.00),
+(7,1,3,'2024-04-05',1800.00),(8,3,4,'2024-03-22',250.00),(9,4,5,'2024-04-18',90.00),
+(10,5,3,'2024-05-01',2500.00),(11,1,4,'2024-05-10',400.00),(12,2,5,'2024-06-01',60.00);
+
+INSERT INTO order_items VALUES
+(1,1,1,1,1200.00),(2,2,4,1,350.00),(3,3,2,1,800.00),(4,4,3,1,150.00),
+(5,5,14,1,600.00),(6,6,9,1,45.00),(7,7,1,1,1200.00),(8,7,2,1,600.00),
+(9,8,15,1,90.00),(10,8,7,2,60.00),(11,9,15,1,90.00),(12,10,1,1,1200.00),
+(13,10,4,1,350.00),(14,10,13,1,220.00),(15,10,12,1,80.00),(16,10,3,2,150.00),
+(17,10,14,1,600.00),(18,11,3,1,150.00),(19,11,6,2,50.00),(20,12,6,1,25.00),(21,12,7,1,60.00);
+`;
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let db = null;
+let SQL = null;
+let cur = 0;
+let curEx = {};  // lessonId -> exerciseIndex
+let done = new Set();
+let tab = 'learn';
+
+// Aplanar lecciones
+const ALL_LESSONS = MODULES.flatMap(m => m.lessons);
+
+// ─── INIT SQL.JS ─────────────────────────────────────────────────────────────
+async function initDB() {
+  try {
+    SQL = await initSqlJs({ locateFile: f => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/${f}` });
+    db = new SQL.Database();
+    db.run(SCHEMA_SQL);
+    render();
+  } catch(e) {
+    document.getElementById('main').innerHTML = `<div class="result-err">❌ Error cargando el motor SQL: ${e.message}</div>`;
+  }
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function render() {
+  renderSidebar();
+  renderMain();
+  updateProgress();
+}
+
+function renderSidebar() {
+  const sb = document.getElementById('sidebar');
+  let html = '';
+  MODULES.forEach(mod => {
+    html += `<div class="mod-title">${mod.title}</div>`;
+    mod.lessons.forEach(l => {
+      const isDone = done.has(l.id);
+      const isActive = l.id === cur;
+      html += `<button class="les-btn${isActive?' active':''}${isDone?' done':''}" onclick="goto(${l.id})">
+        <span class="num">${l.id+1}</span>
+        <span style="flex:1">${l.title}</span>
+        ${isDone ? '<span class="chk">✓</span>' : ''}
+      </button>`;
+    });
+  });
+  sb.innerHTML = html;
+}
+
+function renderMain() {
+  const l = ALL_LESSONS[cur];
+  if (!l) return;
+  const exIdx = curEx[l.id] || 0;
+  const ex = l.exercises[exIdx];
+
+  let html = `
+  <div class="lesson-header">
+    <h2>${l.id+1}. ${l.title}</h2>
+    <div class="subtitle">Lección ${l.id+1} de ${ALL_LESSONS.length} · ${l.exercises.length} ejercicios</div>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn${tab==='learn'?' active':''}" onclick="switchTab('learn')">📖 Teoría</button>
+    <button class="tab-btn${tab==='practice'?' active':''}" onclick="switchTab('practice')">✏️ Práctica</button>
+    <button class="tab-btn${tab==='schema'?' active':''}" onclick="switchTab('schema')">🗂️ Esquema</button>
+  </div>`;
+
+  if (tab === 'learn') {
+    html += `<div class="card">${l.theory}</div>`;
+  } else if (tab === 'schema') {
+    html += `<div class="card">
+      <h3>📊 Base de datos disponible</h3>
+      <div class="schema-grid">
+        <div class="table-box"><div class="tname">categories</div><div class="tcol"><span class="pk">category_id PK</span><br>category_name</div></div>
+        <div class="table-box"><div class="tname">products</div><div class="tcol"><span class="pk">product_id PK</span><br>product_name<br>price<br>category_id FK</div></div>
+        <div class="table-box"><div class="tname">customers</div><div class="tcol"><span class="pk">customer_id PK</span><br>customer_name<br>email</div></div>
+        <div class="table-box"><div class="tname">employees</div><div class="tcol"><span class="pk">employee_id PK</span><br>employee_name<br>manager_id FK</div></div>
+        <div class="table-box"><div class="tname">orders</div><div class="tcol"><span class="pk">order_id PK</span><br>customer_id FK<br>employee_id FK<br>order_date<br>total_amount</div></div>
+        <div class="table-box"><div class="tname">order_items</div><div class="tcol"><span class="pk">item_id PK</span><br>order_id FK<br>product_id FK<br>quantity<br>unit_price</div></div>
+      </div>
+      <div style="margin-top:16px">
+        <p style="font-size:13px;color:var(--text-sec);margin-bottom:10px">👇 Hacé clic en cualquier tabla para ver sus datos:</p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          ${tableButtons('preview-result')}
+        </div>
+        <div id="preview-result" style="margin-top:14px"></div>
+      </div>
+    </div>`;
+  } else {
+    // Práctica
+    html += `<div class="ex-nav">
+      <span>Ejercicio ${exIdx+1} / ${l.exercises.length}</span>`;
+    l.exercises.forEach((e,i) => {
+      const isDoneEx = done.has(l.id) || false; // simplified
+      html += `<div class="dot${i===exIdx?' active':''}" onclick="setEx(${i})">${i+1}</div>`;
+    });
+    html += `</div>
+    <div class="ex-card">
+      <div class="ex-title">💬 ${ex.title}</div>
+      <div class="ex-desc">${ex.desc}</div>
+      <div class="ex-expected">🎯 ${ex.expected}</div>
+      <details style="margin-bottom:14px;border:1px solid var(--border);border-radius:8px;overflow:hidden">
+        <summary style="padding:10px 14px;cursor:pointer;font-size:13px;font-weight:600;color:var(--blue);background:var(--blue-light);user-select:none">🗂️ Ver datos de las tablas</summary>
+        <div style="padding:12px 14px;background:var(--surface)">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+            ${tableButtons()}
+          </div>
+          <div id="inline-preview"></div>
+        </div>
+      </details>
+      <div class="editor-wrap">
+        <textarea id="sql-input" placeholder="Escribí tu query SQL acá..." spellcheck="false"></textarea>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="runSQL()">▶ Ejecutar</button>
+        <button class="btn btn-hint" onclick="showHint()">💡 Pista</button>
+        <button class="btn btn-secondary" onclick="clearEditor()">🗑 Limpiar</button>
+      </div>
+      <div class="result-area" id="result-area"></div>
+    </div>`;
+  }
+
+  html += `<div class="nav-btns">
+    ${cur > 0 ? `<button class="btn btn-secondary" onclick="goto(${cur-1})">← Anterior</button>` : ''}
+    ${cur < ALL_LESSONS.length-1 ? `<button class="btn btn-primary" onclick="goto(${cur+1})">Siguiente →</button>` : ''}
+  </div>`;
+
+  document.getElementById('main').innerHTML = html;
+}
+
+// ─── LÓGICA DE EJECUCIÓN ──────────────────────────────────────────────────────
+function runSQL() {
+  const code = document.getElementById('sql-input').value.trim();
+  const ra = document.getElementById('result-area');
+  if (!code) { ra.innerHTML = '<div class="result-err">✏️ Escribí una query antes de ejecutar.</div>'; return; }
+  if (!db) { ra.innerHTML = '<div class="result-err">⏳ Motor SQL no listo aún.</div>'; return; }
+
+  try {
+    const results = db.exec(code);
+    if (!results || results.length === 0) {
+      // Query ejecutada sin error pero sin resultados (INSERT, etc. en modo lectura)
+      ra.innerHTML = '<div class="result-info">✅ Query ejecutada. No hay filas para mostrar (o no es una SELECT).</div>';
+      checkKeywords(code, ra);
+      return;
+    }
+    const res = results[0];
+    let tableHTML = '<div class="result-table-wrap"><table class="result-table"><thead><tr>';
+    res.columns.forEach(c => { tableHTML += `<th>${c}</th>`; });
+    tableHTML += '</tr></thead><tbody>';
+    res.values.forEach(row => {
+      tableHTML += '<tr>';
+      row.forEach(v => { tableHTML += `<td>${v === null ? '<em style="color:var(--text-muted)">NULL</em>' : v}</td>`; });
+      tableHTML += '</tr>';
+    });
+    tableHTML += `</tbody></table></div><div class="row-count">${res.values.length} fila(s) devuelta(s)</div>`;
+    ra.innerHTML = tableHTML;
+    checkKeywords(code, ra);
+  } catch(e) {
+    ra.innerHTML = `<div class="result-err">❌ <b>Error SQL:</b> ${e.message}</div>`;
+  }
+}
+
+function tableButtons(targetId) {
+  var tid = targetId || 'inline-preview';
+  return ['categories','products','customers','employees','orders','order_items']
+    .map(function(t){ return '<button class="btn btn-secondary" style="font-family:var(--mono);font-size:12px;padding:5px 10px" onclick="previewTable(\'' + t + '\',\'' + tid + '\')">'+t+'</button>'; })
+    .join('');
+}
+
+function previewTable(tableName, targetId) {
+  const ra = document.getElementById(targetId);
+  if (!ra || !db) return;
+  try {
+    const results = db.exec(`SELECT * FROM ${tableName} LIMIT 20`);
+    if (!results || results.length === 0) { ra.innerHTML = '<div class="result-info">Tabla vacía.</div>'; return; }
+    const res = results[0];
+    let html = `<div style="font-size:12px;font-weight:700;color:var(--purple);margin-bottom:6px">📋 ${tableName}</div>`;
+    html += '<div class="result-table-wrap"><table class="result-table"><thead><tr>';
+    res.columns.forEach(c => { html += `<th>${c}</th>`; });
+    html += '</tr></thead><tbody>';
+    res.values.forEach(row => {
+      html += '<tr>';
+      row.forEach(v => { html += `<td>${v === null ? '<em style="color:var(--text-muted)">NULL</em>' : v}</td>`; });
+      html += '</tr>';
+    });
+    html += `</tbody></table></div><div class="row-count">${res.values.length} fila(s)</div>`;
+    ra.innerHTML = html;
+  } catch(e) {
+    ra.innerHTML = `<div class="result-err">❌ ${e.message}</div>`;
+  }
+}
+
+function checkKeywords(code, ra) {
+  const l = ALL_LESSONS[cur];
+  const exIdx = curEx[l.id] || 0;
+  const ex = l.exercises[exIdx];
+  const lcode = code.toLowerCase();
+  const matched = ex.sol.filter(k => lcode.includes(k.toLowerCase()));
+  if (matched.length / ex.sol.length >= 0.6) {
+    done.add(l.id);
+    ra.insertAdjacentHTML('beforeend', `<div class="result-ok">🎉 <b>¡Muy bien!</b> Tu query usa los elementos clave del ejercicio.</div>`);
+    renderSidebar();
+    updateProgress();
+  }
+}
+
+function showHint() {
+  const l = ALL_LESSONS[cur];
+  const exIdx = curEx[l.id] || 0;
+  const ex = l.exercises[exIdx];
+  const ra = document.getElementById('result-area');
+  if (ra) ra.innerHTML = `<div class="result-hint">💡 <b>Pista:</b> ${ex.hint}</div>`;
+}
+
+function clearEditor() {
+  const el = document.getElementById('sql-input');
+  if (el) el.value = '';
+  const ra = document.getElementById('result-area');
+  if (ra) ra.innerHTML = '';
+}
+
+function setEx(idx) {
+  const l = ALL_LESSONS[cur];
+  curEx[l.id] = idx;
+  tab = 'practice';
+  renderMain();
+}
+
+function goto(id) {
+  cur = id;
+  tab = 'learn';
+  renderSidebar();
+  renderMain();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function switchTab(t) {
+  tab = t;
+  renderMain();
+}
+
+function updateProgress() {
+  const total = ALL_LESSONS.length;
+  const pct = Math.round(done.size / total * 100);
+  document.getElementById('pfill').style.width = pct + '%';
+  document.getElementById('prog-badge').textContent = `${done.size} / ${total} lecciones`;
+}
+
+// ─── INICIO ───────────────────────────────────────────────────────────────────
+initDB();
+</script>
+</body>
+</html>
